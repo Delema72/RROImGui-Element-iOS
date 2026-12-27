@@ -23288,6 +23288,7 @@ void validateProKeyAsync(const std::string& key, bool saveOnSuccess) {
     }).detach();
 }
 
+#if defined(__ANDROID__)
 static void jni_step(JNIEnv* env, jobject obj);
 static void jni_imgui_Shutdown(JNIEnv* env, jobject obj);
 static void jni_MotionEventClick(JNIEnv* env, jobject obj, jboolean down, jfloat PosX, jfloat PosY);
@@ -23295,6 +23296,7 @@ static jstring jni_getWindowRect(JNIEnv *env, jobject thiz);
 static void jni_onGamepadAxis(JNIEnv* env, jclass cls, jfloat lx, jfloat ly, jfloat rx, jfloat ry, jfloat l2, jfloat r2, jfloat hatX, jfloat hatY);
 static void jni_onGamepadButton(JNIEnv* env, jclass cls, jint keyCode, jboolean down);
 static void jni_onGamepadStatus(JNIEnv* env, jclass cls, jboolean connected, jstring name);
+#endif
 
 void ApplyCustomTheme() {
     ImGuiStyle& style = ImGui::GetStyle();
