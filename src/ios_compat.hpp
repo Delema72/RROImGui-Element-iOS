@@ -4,6 +4,8 @@
 #include <cstring>
 #include <string>
 #include <vector>
+#include <cstdarg>
+#include <cstdio>
 
 #ifdef __APPLE__
 #include <mach/mach.h>
@@ -12,6 +14,23 @@
 #include <dlfcn.h>
 #include <unistd.h>
 #include <pthread.h>
+
+// Keep Android-style call sites while writing diagnostics to the iOS stderr stream.
+enum { ANDROID_LOG_INFO = 4, ANDROID_LOG_ERROR = 6 };
+inline int __android_log_vprint(int priority, const char* tag, const char* format, va_list args) {
+    if (!format) return -1;
+    std::fprintf(stderr, "[%s][%d] ", tag ? tag : "RROImGui", priority);
+    const int written = std::vfprintf(stderr, format, args);
+    std::fputc('\n', stderr);
+    return written;
+}
+inline int __android_log_print(int priority, const char* tag, const char* format, ...) {
+    va_list args;
+    va_start(args, format);
+    const int written = __android_log_vprint(priority, tag, format, args);
+    va_end(args);
+    return written;
+}
 
 extern "C" {
     // Provided by CydiaSubstrate / ElleKit at runtime in Theos
