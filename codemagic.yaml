@@ -29,6 +29,7 @@ workflows:
           find packages -name '*.deb' -exec cp {} out/ \;
           find .theos/obj -name '*.dylib' -exec cp {} out/ \;
           bash scripts/check_hook_dependencies.sh
+          cp docs/Files-access.plist docs/launch-diagnostics.md out/
           ls -la out
           test -n "$(find out -name '*.dylib' -print -quit)"
           test -n "$(find out -name '*.deb' -print -quit)"
@@ -36,3 +37,5 @@ workflows:
       - out/*.dylib
       - out/*.deb
       - out/dependencies.txt
+      - out/Files-access.plist
+      - out/launch-diagnostics.md

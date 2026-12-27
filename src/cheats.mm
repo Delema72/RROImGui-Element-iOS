@@ -25,6 +25,7 @@ void logf(const char* fmt, ...) {
     int n = vsnprintf(tmp, sizeof(tmp), fmt, ap);
     va_end(ap);
     if (n > 0) {
+        if (n >= (int)sizeof(tmp)) n = (int)sizeof(tmp) - 1;
         if (g_log_len + n >= (int)sizeof(g_log_buf)) {
             memmove(g_log_buf, g_log_buf + (g_log_len - 12000), 12000);
             g_log_len = 12000;

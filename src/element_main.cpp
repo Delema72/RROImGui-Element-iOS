@@ -1,5 +1,7 @@
 #include "ios_compat.hpp"
 #include "il2cpp_resolver.hpp"
+#include "startup_diagnostics.hpp"
+#define DobbyHook(address, replacement, original) RRO_DiagnosticHook(address, replacement, original, __LINE__)
 #include <mach/mach.h>
 #include <sys/stat.h>
 static inline pid_t gettid() { return static_cast<pid_t>(pthread_mach_thread_np(pthread_self())); }
@@ -22912,15 +22914,8 @@ static void crashHandler(int sig, siginfo_t* info, void* ctx) {
 static void setupCrashHandler() {
     openLog();
     writeLog("Mod loaded successfully and logger active");
-    struct sigaction sa{};
-    sa.sa_sigaction = crashHandler;
-    sa.sa_flags = SA_SIGINFO | SA_ONSTACK;
-    sigemptyset(&sa.sa_mask);
-    sigaction(SIGSEGV, &sa, nullptr);
-    sigaction(SIGABRT, &sa, nullptr);
-    sigaction(SIGBUS,  &sa, nullptr);
-    sigaction(SIGILL,  &sa, nullptr);
-    sigaction(SIGFPE,  &sa, nullptr);
+    RRO_DiagnosticsStart();
+    RRO_DiagnosticsStage("worker boot setup");
 }
 
 static uintptr_t getPlayFabAuthCtx() {
@@ -23367,6 +23362,7 @@ void ApplyCustomTheme() {
 }
 
 void ElementRRO_InitUI() {
+    RRO_DiagnosticsStage("UI initialization begin");
     if (g_Initialized) return;
     loadConfig();
     ApplyCustomTheme();
@@ -23382,6 +23378,7 @@ void ElementRRO_InitUI() {
         jniRequestNotificationPermission(false);
     }).detach();
     g_Initialized = true;
+    RRO_DiagnosticsStage("UI initialization complete");
 }
 
 void Patches() {
@@ -24175,16 +24172,19 @@ void ElementRRO_Shutdown() {
 }
 
 void *hack_thread(void *) {
+    RRO_DiagnosticsStage("worker entered; waiting for Unity image");
     KittyMemory::ProcMap il2cppMap;
     do {
         il2cppMap = KittyMemory::getLibraryMap("UnityFramework");
         usleep(100000);
     } while (!il2cppMap.isValid());
 
+    RRO_DiagnosticsStage("Unity image found; waiting for runtime");
     libBase = static_cast<uintptr_t>(il2cppMap.startAddress);
     while (!il2cpp_res::isReady()) {
         usleep(100000);
     }
+    RRO_DiagnosticsStage("resolver ready; binding native APIs");
     usleep(300000);
 
     void* il2cppHandle = dlopen("@executable_path/Frameworks/UnityFramework.framework/UnityFramework", RTLD_NOW | RTLD_GLOBAL);
@@ -24627,6 +24627,7 @@ void *hack_thread(void *) {
         ug.cclCheckResources        = (bool(*)(void*))il2cpp_res::resolveMethod("", "ColorCorrectionLookup", "CheckResources", 0);
     }
 
+    RRO_DiagnosticsStage("worker initialization complete");
     return NULL;
 }
 

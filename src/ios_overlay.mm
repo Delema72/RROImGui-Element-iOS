@@ -1,6 +1,7 @@
 #import "ios_overlay.h"
 #import "cheats.h"
 #include "il2cpp_resolver.hpp"
+#include "startup_diagnostics.hpp"
 #include "offline_pump.h"
 #include "tuning_lab_snapshot.h"
 #import "metadata_export.h"
@@ -293,7 +294,10 @@ static void probeSessionPersistence() {
         ImGui_ImplMetal_NewFrame(_pass);
         ImGui::NewFrame();
 
+        static bool firstFrame = true;
+        if (firstFrame) RRO_DiagnosticsStage("first overlay frame begin");
         ElementRRO_RenderFrame((int)bounds.size.width, (int)bounds.size.height);
+        if (firstFrame) { RRO_DiagnosticsStage("first overlay frame complete"); firstFrame = false; }
 
         ImGui::Render();
         ImGui_ImplMetal_RenderDrawData(ImGui::GetDrawData(), cmd, enc);
@@ -554,6 +558,7 @@ void ImGuiOverlay_Show(void) {
         if (g_window) { g_window.hidden = NO; return; }
         UIWindowScene* sc = active_scene();
         if (!sc) return;
+        RRO_DiagnosticsStage("active scene found; starting worker");
         il2cpp_res::allowRuntimeInitialization();
         ElementRRO_Boot();
         g_window = [[RROImGuiPassthroughWindow alloc] initWithWindowScene:sc];
@@ -574,6 +579,8 @@ void ImGuiOverlay_Hide(void) {
 
 // Compiled by Makefile as Objective-C++; the old root Tweak.x was not included.
 __attribute__((constructor)) static void RROOverlayBootstrap(void) {
+    RRO_DiagnosticsStart();
+    RRO_DiagnosticsStage("dylib bootstrap entered");
     dispatch_async(dispatch_get_main_queue(), ^{
         NSNotificationCenter* center = NSNotificationCenter.defaultCenter;
         [center addObserverForName:UIApplicationDidBecomeActiveNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification* note) { (void)note; ImGuiOverlay_Show(); }];

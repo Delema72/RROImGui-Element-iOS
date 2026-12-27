@@ -1,4 +1,5 @@
 #import "il2cpp_resolver.hpp"
+#include "startup_diagnostics.hpp"
 #import "ios_compat.hpp"
 #import <Foundation/Foundation.h>
 #include <dlfcn.h>
@@ -86,15 +87,20 @@ bool init() {
     p_class_get_namespace      = reinterpret_cast<decltype(p_class_get_namespace)>(dlsym(h, "il2cpp_class_get_namespace"));
 
     if (!p_get_corlib || !p_domain_get || !p_thread_attach || !p_get_assemblies || !p_asm_get_image || !p_class_from_name) return false;
+    RRO_DiagnosticsStage("resolver: probing corlib");
     if (!p_get_corlib()) return false;
+    RRO_DiagnosticsStage("resolver: probing domain");
     void* domain = p_domain_get();
     if (!domain) return false;
     size_t count = 0;
+    RRO_DiagnosticsStage("resolver: probing assemblies");
     void** asms = p_get_assemblies(domain, &count);
     if (!asms || count == 0) return false;
+    RRO_DiagnosticsStage("resolver: attaching thread");
     if (!p_thread_attach(domain)) return false;
 
     g_domain = domain;
+    RRO_DiagnosticsStage("resolver: ready");
     g_ready.store(true, std::memory_order_release);
     return true;
 }

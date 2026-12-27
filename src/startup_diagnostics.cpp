@@ -1,0 +1,98 @@
+#include "startup_diagnostics.hpp"
+#include <cerrno>
+#include <cstdio>
+#include <cstdlib>
+#include <cstdint>
+#include <cstring>
+#include <fcntl.h>
+#include <mutex>
+#include <initializer_list>
+#include <signal.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+extern "C" int DobbyHook(void*, void*, void**);
+
+namespace {
+volatile sig_atomic_t logFd = -1;
+std::once_flag startOnce;
+
+char* appendText(char* out, const char* text) {
+    while (*text) *out++ = *text++;
+    return out;
+}
+
+char* appendHex(char* out, uintptr_t value) {
+    static const char digits[] = "0123456789abcdef";
+    out = appendText(out, "0x");
+    for (int shift = int(sizeof(value) * 8) - 4; shift >= 0; shift -= 4)
+        *out++ = digits[(value >> shift) & 15];
+    return out;
+}
+
+void fatalSignal(int signalNumber, siginfo_t* info, void*) {
+    const int savedErrno = errno;
+    char record[128];
+    char* end = appendText(record, "FATAL signal=");
+    end = appendHex(end, static_cast<uintptr_t>(signalNumber));
+    end = appendText(end, " address=");
+    end = appendHex(end, info ? reinterpret_cast<uintptr_t>(info->si_addr) : 0);
+    *end++ = '\n';
+    const int fd = logFd;
+    if (fd >= 0) {
+        (void)write(fd, record, static_cast<size_t>(end - record));
+        (void)fsync(fd);
+    }
+    // SA_RESETHAND restores the default disposition before entering this handler.
+    // Re-raise on the faulting thread so normal OS crash reporting can continue.
+    errno = savedErrno;
+    (void)raise(signalNumber);
+}
+}
+
+void RRO_DiagnosticsStart() {
+    std::call_once(startOnce, [] {
+        const char* home = std::getenv("HOME");
+        if (!home || !*home) return;
+        char directory[1024];
+        int n = std::snprintf(directory, sizeof(directory), "%s/Documents/рро", home);
+        if (n < 0 || static_cast<size_t>(n) >= sizeof(directory)) return;
+        if (mkdir(directory, 0700) != 0 && errno != EEXIST) return;
+        char path[1152];
+        n = std::snprintf(path, sizeof(path), "%s/launch-%ld.log", directory, static_cast<long>(getpid()));
+        if (n < 0 || static_cast<size_t>(n) >= sizeof(path)) return;
+        logFd = open(path, O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC, 0600);
+        if (logFd < 0) return;
+        struct sigaction action{};
+        action.sa_sigaction = fatalSignal;
+        action.sa_flags = SA_SIGINFO | SA_RESETHAND;
+        sigemptyset(&action.sa_mask);
+        for (int sig : {SIGSEGV, SIGABRT, SIGBUS, SIGILL, SIGFPE})
+            (void)sigaction(sig, &action, nullptr);
+        RRO_DiagnosticsStage("diagnostics opened; build=launch-diagnostics-v1");
+    });
+}
+
+void RRO_DiagnosticsStage(const char* stage) {
+    const int fd = logFd;
+    if (fd < 0 || !stage) return;
+    // Bound a single launch log; never remove earlier diagnostic records.
+    struct stat status{};
+    if (fstat(fd, &status) != 0 || status.st_size >= 4 * 1024 * 1024) return;
+    char record[768];
+    int n = std::snprintf(record, sizeof(record), "%s\n", stage);
+    if (n <= 0) return;
+    const size_t count = static_cast<size_t>(n) < sizeof(record) ? static_cast<size_t>(n) : sizeof(record) - 1;
+    (void)write(fd, record, count);
+    (void)fsync(fd);
+}
+
+int RRO_DiagnosticHook(void* address, void* replacement, void** original, int sourceLine) {
+    char record[192];
+    std::snprintf(record, sizeof(record), "hook begin line=%d target=%p", sourceLine, address);
+    RRO_DiagnosticsStage(record);
+    int result = (!address || !replacement) ? -1 : DobbyHook(address, replacement, original);
+    std::snprintf(record, sizeof(record), "hook end line=%d result=%d original=%p", sourceLine, result, original ? *original : nullptr);
+    RRO_DiagnosticsStage(record);
+    return result;
+}
