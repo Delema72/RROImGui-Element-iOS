@@ -324,6 +324,7 @@ namespace car_skin_previews {
         return true;
     }
 
+#if defined(__ANDROID__)
     inline bool downloadJpgViaJni(JNIEnv* env, const std::string& urlStr, std::vector<uint8_t>& outRaw, int& outHttpCode) {
         outHttpCode = 0;
         if (!env || urlStr.empty()) return false;
@@ -445,6 +446,7 @@ namespace car_skin_previews {
         if (!ok) outRaw.clear();
         return ok;
     }
+#endif
 
     inline void workerLoop() {
         while (true) {
