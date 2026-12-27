@@ -75,7 +75,7 @@ void RRO_DiagnosticsStart() {
         sigemptyset(&action.sa_mask);
         for (int sig : {SIGSEGV, SIGABRT, SIGBUS, SIGILL, SIGFPE})
             (void)sigaction(sig, &action, nullptr);
-        RRO_DiagnosticsStage("diagnostics opened; build=launch-diagnostics-v3");
+        RRO_DiagnosticsStage("diagnostics opened; build=launch-diagnostics-v4-no-patch");
     });
 }
 
@@ -98,6 +98,14 @@ bool RRO_HookBackendFailed() {
 }
 
 int RRO_DiagnosticHook(void* address, void* replacement, void** original, int sourceLine) {
+#if RRO_DIAGNOSTIC_NO_PATCH
+    (void)sourceLine;
+    if (original) *original = nullptr;
+    if (!address || !replacement) return -1;
+    hookBackendFailed.store(true, std::memory_order_release);
+    RRO_DiagnosticsStage("CONTROL: inline hooks disabled; Dobby was not called; code pages unchanged by this hook request");
+    return -4;
+#else
     if (RRO_HookBackendFailed()) {
         RRO_DiagnosticsStage("hook skipped: backend previously failed");
         return -3;
@@ -119,4 +127,5 @@ int RRO_DiagnosticHook(void* address, void* replacement, void** original, int so
     std::snprintf(record, sizeof(record), "hook end line=%d result=%d original=%p", sourceLine, result, original ? *original : nullptr);
     RRO_DiagnosticsStage(record);
     return result;
+#endif
 }

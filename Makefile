@@ -14,7 +14,9 @@ RROImGui_FILES += src/imgui/imgui_tables.cpp
 RROImGui_FILES += src/imgui/imgui_widgets.cpp
 RROImGui_FILES += src/imgui/backends/imgui_impl_metal.mm
 
-RROImGui_CFLAGS = -O2 \
+RRO_DIAGNOSTIC_NO_PATCH ?= 1
+
+RROImGui_CFLAGS = -DRRO_DIAGNOSTIC_NO_PATCH=$(RRO_DIAGNOSTIC_NO_PATCH) -O2 \
     -Wno-deprecated-declarations \
     -Wno-nullability-completeness \
     -Wno-unused-function \

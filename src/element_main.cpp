@@ -24145,7 +24145,11 @@ void ElementRRO_RenderFrame(int width, int height) {
             ImGui::SetNextWindowSize(ImVec2(340, 170), ImGuiCond_FirstUseEver);
             if (ImGui::Begin("RRO startup status", nullptr, ImGuiWindowFlags_NoCollapse)) {
                 if (RRO_HookBackendFailed()) {
+#if RRO_DIAGNOSTIC_NO_PATCH
+                    ImGui::TextWrapped("Diagnostic build: inline hooks disabled. No Dobby patch attempt was made.");
+#else
                     ImGui::TextWrapped("Dobby hook installation failed. Runtime features are unavailable.");
+#endif
                     ImGui::TextWrapped("Launch details: Documents/рро/launch-<PID>.log");
                 } else {
                     ImGui::TextWrapped("Waiting for runtime initialization...");
