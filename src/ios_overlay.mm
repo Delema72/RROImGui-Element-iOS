@@ -1,5 +1,8 @@
 #import "ios_overlay.h"
 #import "cheats.h"
+#include "offline_pump.h"
+#include "tuning_lab_snapshot.h"
+#import "metadata_export.h"
 #import <Metal/Metal.h>
 #import <QuartzCore/CADisplayLink.h>
 #import <QuartzCore/CAMetalLayer.h>
@@ -576,4 +579,5 @@ __attribute__((constructor)) static void RROOverlayBootstrap(void) {
         ImGuiOverlay_Show();
     });
 }
+
 
