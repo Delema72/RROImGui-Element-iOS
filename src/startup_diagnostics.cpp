@@ -6,6 +6,7 @@
 #include <cstring>
 #include <fcntl.h>
 #include <mutex>
+#include <atomic>
 #include <initializer_list>
 #include <signal.h>
 #include <sys/stat.h>
@@ -16,6 +17,7 @@ extern "C" int DobbyHook(void*, void*, void**);
 namespace {
 volatile sig_atomic_t logFd = -1;
 std::once_flag startOnce;
+std::atomic<bool> hookBackendFailed{false};
 
 char* appendText(char* out, const char* text) {
     while (*text) *out++ = *text++;
@@ -69,7 +71,7 @@ void RRO_DiagnosticsStart() {
         sigemptyset(&action.sa_mask);
         for (int sig : {SIGSEGV, SIGABRT, SIGBUS, SIGILL, SIGFPE})
             (void)sigaction(sig, &action, nullptr);
-        RRO_DiagnosticsStage("diagnostics opened; build=launch-diagnostics-v1");
+        RRO_DiagnosticsStage("diagnostics opened; build=launch-diagnostics-v2");
     });
 }
 
@@ -87,11 +89,23 @@ void RRO_DiagnosticsStage(const char* stage) {
     (void)fsync(fd);
 }
 
+bool RRO_HookBackendFailed() {
+    return hookBackendFailed.load(std::memory_order_acquire);
+}
+
 int RRO_DiagnosticHook(void* address, void* replacement, void** original, int sourceLine) {
+    if (RRO_HookBackendFailed()) {
+        RRO_DiagnosticsStage("hook skipped: backend previously failed");
+        return -3;
+    }
     char record[192];
     std::snprintf(record, sizeof(record), "hook begin line=%d target=%p", sourceLine, address);
     RRO_DiagnosticsStage(record);
     int result = (!address || !replacement) ? -1 : DobbyHook(address, replacement, original);
+    if (address && replacement && result != 0) {
+        hookBackendFailed.store(true, std::memory_order_release);
+        RRO_DiagnosticsStage("hook backend failed; stopping further installation attempts");
+    }
     std::snprintf(record, sizeof(record), "hook end line=%d result=%d original=%p", sourceLine, result, original ? *original : nullptr);
     RRO_DiagnosticsStage(record);
     return result;

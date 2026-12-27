@@ -24,6 +24,7 @@ void* getStaticFieldPtr(const char* ns, const char* cls, const char* fieldName);
 bool stringNewAvailable();
 void* stringNew(const char* utf8);
 void* threadAttach();
+void threadDetach(void* thread);
 
 // Hook helper: resolves IL2CPP method and hooks via static Dobby
 bool hookMethod(const char* ns, const char* cls, const char* method, int paramCount, void* hookFn, void** origFn);

@@ -13,6 +13,7 @@ namespace il2cpp_res {
 
 static void* (*p_domain_get)(void) = nullptr;
 static void* (*p_thread_attach)(void*) = nullptr;
+static void (*p_thread_detach)(void*) = nullptr;
 static void** (*p_get_assemblies)(void*, size_t*) = nullptr;
 static void* (*p_asm_get_image)(void*) = nullptr;
 static const char* (*p_image_get_name)(void*) = nullptr;
@@ -65,6 +66,7 @@ bool init() {
 
     p_get_corlib = reinterpret_cast<decltype(p_get_corlib)>(dlsym(h, "il2cpp_get_corlib"));
     p_domain_get               = reinterpret_cast<decltype(p_domain_get)>(dlsym(h, "il2cpp_domain_get"));
+    p_thread_detach = reinterpret_cast<decltype(p_thread_detach)>(dlsym(h, "il2cpp_thread_detach"));
     p_thread_attach            = reinterpret_cast<decltype(p_thread_attach)>(dlsym(h, "il2cpp_thread_attach"));
     p_get_assemblies           = reinterpret_cast<decltype(p_get_assemblies)>(dlsym(h, "il2cpp_domain_get_assemblies"));
     p_asm_get_image            = reinterpret_cast<decltype(p_asm_get_image)>(dlsym(h, "il2cpp_assembly_get_image"));
@@ -86,7 +88,7 @@ bool init() {
     p_class_get_name           = reinterpret_cast<decltype(p_class_get_name)>(dlsym(h, "il2cpp_class_get_name"));
     p_class_get_namespace      = reinterpret_cast<decltype(p_class_get_namespace)>(dlsym(h, "il2cpp_class_get_namespace"));
 
-    if (!p_get_corlib || !p_domain_get || !p_thread_attach || !p_get_assemblies || !p_asm_get_image || !p_class_from_name) return false;
+    if (!p_get_corlib || !p_domain_get || !p_thread_attach || !p_thread_detach || !p_get_assemblies || !p_asm_get_image || !p_class_from_name) return false;
     RRO_DiagnosticsStage("resolver: probing corlib");
     if (!p_get_corlib()) return false;
     RRO_DiagnosticsStage("resolver: probing domain");
@@ -112,6 +114,14 @@ bool isReady() {
 void* threadAttach() {
     if (!isReady() || !p_thread_attach || !g_domain) return nullptr;
     return p_thread_attach(g_domain);
+}
+
+void threadDetach(void* thread) {
+    if (thread && p_thread_detach) {
+        RRO_DiagnosticsStage("worker detaching from IL2CPP");
+        p_thread_detach(thread);
+        RRO_DiagnosticsStage("worker detached from IL2CPP");
+    }
 }
 
 bool stringNewAvailable() {

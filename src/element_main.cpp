@@ -1,6 +1,7 @@
 #include "ios_compat.hpp"
 #include "il2cpp_resolver.hpp"
 #include "startup_diagnostics.hpp"
+#include <atomic>
 #define DobbyHook(address, replacement, original) RRO_DiagnosticHook(address, replacement, original, __LINE__)
 #include <mach/mach.h>
 #include <sys/stat.h>
@@ -76,6 +77,7 @@ typedef uint64_t _QWORD;
 int screenWidth = 0;
 int screenHeight = 0;
 bool g_Initialized = false;
+static std::atomic<bool> g_runtimeWiringFinished{false};
 ImGuiWindow* g_window = NULL;
 
 struct My_Patches { MemoryPatch patch; } hexPatches;
@@ -24138,6 +24140,21 @@ void ElementRRO_RenderFrame(int width, int height) {
         menu::win_w = width;
         menu::win_h = height;
     }
+    if (!g_runtimeWiringFinished.load(std::memory_order_acquire) || RRO_HookBackendFailed()) {
+        if (menu::visible) {
+            ImGui::SetNextWindowSize(ImVec2(340, 170), ImGuiCond_FirstUseEver);
+            if (ImGui::Begin("RRO startup status", nullptr, ImGuiWindowFlags_NoCollapse)) {
+                if (RRO_HookBackendFailed()) {
+                    ImGui::TextWrapped("Dobby hook installation failed. Runtime features are unavailable.");
+                    ImGui::TextWrapped("Launch details: Documents/рро/launch-<PID>.log");
+                } else {
+                    ImGui::TextWrapped("Waiting for runtime initialization...");
+                }
+            }
+            ImGui::End();
+        }
+        return;
+    }
     auth_guard::tickIntegrityCheck();
     decoy_guard::tickDecoyFrame();
     g_gl_thread_tid.store(gettid(), std::memory_order_relaxed);
@@ -24183,6 +24200,14 @@ void *hack_thread(void *) {
     libBase = static_cast<uintptr_t>(il2cppMap.startAddress);
     while (!il2cpp_res::isReady()) {
         usleep(100000);
+    }
+    struct WorkerAttachment {
+        void* thread;
+        ~WorkerAttachment() { il2cpp_res::threadDetach(thread); }
+    } attachment{il2cpp_res::threadAttach()};
+    if (!attachment.thread) {
+        RRO_DiagnosticsStage("worker attachment failed");
+        return nullptr;
     }
     RRO_DiagnosticsStage("resolver ready; binding native APIs");
     usleep(300000);
@@ -24276,6 +24301,10 @@ void *hack_thread(void *) {
     manual_gearbox::fn_Drivetrain_StartEngine           = Drivetrain__StartEngine;
     manual_gearbox::fn_is_valid_unity_obj               = isNativeValidUnityObject;
     DobbyHook((void*)il2cpp_res::resolveMethod("", "CarController", "Update", 0), (void*)hook_CarController__Update,      (void**)&old_CarController__Update);
+    if (RRO_HookBackendFailed()) {
+        RRO_DiagnosticsStage("worker stopped: hook backend unavailable");
+        return nullptr;
+    }
     DobbyHook((void*)il2cpp_res::resolveMethod("", "CarController", "FixedUpdate", 0), (void*)hook_CarController__FixedUpdate, (void**)&old_CarController__FixedUpdate);
     DobbyHook((void*)il2cpp_res::resolveMethod("", "PhotonView", "get_isMine", 0), (void*)hookPhotonView__get_isMine, (void**)&oldPhotonView__get_isMine);
     Hashtable__ctor               = (void(*)(void*, void*))(il2cpp_res::resolveMethod("ExitGames.Client.Photon", "Hashtable", ".ctor", 0));
@@ -24627,6 +24656,7 @@ void *hack_thread(void *) {
         ug.cclCheckResources        = (bool(*)(void*))il2cpp_res::resolveMethod("", "ColorCorrectionLookup", "CheckResources", 0);
     }
 
+    g_runtimeWiringFinished.store(true, std::memory_order_release);
     RRO_DiagnosticsStage("worker initialization complete");
     return NULL;
 }
