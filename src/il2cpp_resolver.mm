@@ -95,6 +95,10 @@ void* threadAttach() {
     return p_thread_attach(g_domain);
 }
 
+bool stringNewAvailable() {
+    return isReady() && p_string_new != nullptr;
+}
+
 void* stringNew(const char* utf8) {
     if (!isReady() || !p_string_new || !utf8) return nullptr;
     return p_string_new(utf8);

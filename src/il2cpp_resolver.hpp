@@ -19,6 +19,7 @@ void* resolveMethodSig(const char* ns, const char* cls, const char* method, int 
 int32_t resolveFieldOffset(const char* ns, const char* cls, const char* fieldName);
 void* getStaticFieldPtr(const char* ns, const char* cls, const char* fieldName);
 
+bool stringNewAvailable();
 void* stringNew(const char* utf8);
 void* threadAttach();
 

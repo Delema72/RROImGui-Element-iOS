@@ -6,6 +6,7 @@
 #include <cstring>
 #include <cstdlib>
 #include <cstdint>
+#include "il2cpp_resolver.hpp"
 
 inline long mono_address = 0;
 
@@ -23,9 +24,9 @@ inline std::string utf16be_to_utf8(const std::u16string &s)
             r += { char(0xC0 | c >> 6), char(0x80 | (c & 0x3F))};
         } else if ((c & 0xFC00) == 0xD800) {
             uint32_t cp = ((c - 0xD800) << 10) + (s[++i] - 0xDC00) + 0x10000;
-            r += {char(0xF0 | cp >> 18), char(0x80 | (cp >> 12) & 0x3F), char(0x80 | (cp >> 6) & 0x3F), char(0x80 | (c & 0x3F))};
+            r += {char(0xF0 | cp >> 18), char(0x80 | ((cp >> 12) & 0x3F)), char(0x80 | ((cp >> 6) & 0x3F)), char(0x80 | (c & 0x3F))};
         } else {
-            r += {char(0xE0 | c >> 12), char(0x80 | (c >> 6) & 0x3F), char(0x80 | (c & 0x3F))};
+            r += {char(0xE0 | c >> 12), char(0x80 | ((c >> 6) & 0x3F)), char(0x80 | (c & 0x3F))};
         }
     }
     return r;
@@ -39,9 +40,7 @@ struct MonoString {
 
     const char* to_chars() 
     {       
-        std::u16string ss((char16_t*) get_chars(), 0, get_length());  
-        std::string str = utf16be_to_utf8(ss);  
-        return str.c_str();   
+        return get_cstring();   
     }
 
     char* get_chars() 
@@ -63,14 +62,23 @@ struct MonoString {
     
     const char* get_cstring()
     {
-        return get_string().c_str();
+        // Valid until the next conversion on this thread.
+        thread_local std::string storage;
+        storage = get_string();
+        return storage.c_str();
     }
 };
 
-inline MonoString* il2cpp_string_new(const char* str) {
-    static const auto _il2cpp_string_new = (MonoString*(*)(const char*)) dlsym(dlopen("libil2cpp.so", RTLD_LAZY), "il2cpp_string_new");
-    return _il2cpp_string_new(str);
-}
+// Preserve both call and availability-check syntax for existing clients.
+struct Il2CppStringFactory {
+    explicit operator bool() const {
+        return il2cpp_res::stringNewAvailable();
+    }
+    MonoString* operator()(const char* str) const {
+        return static_cast<MonoString*>(il2cpp_res::stringNew(str));
+    }
+};
+inline Il2CppStringFactory il2cpp_string_new;
 
 template<typename T>
 struct monoArray {
