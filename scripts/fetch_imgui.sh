@@ -1,6 +1,8 @@
 #!/bin/bash
 set -e
-if [ ! -d src/imgui ]; then
+# macOS may resolve src/imgui to the project-specific src/ImGui folder.
+# Fetch the library when its source is missing, even if that folder exists.
+if [ ! -f src/imgui/imgui_widgets.cpp ]; then
     curl -fL https://github.com/ocornut/imgui/archive/refs/tags/v1.90.9.tar.gz -o /tmp/imgui.tgz
     tar -xzf /tmp/imgui.tgz -C /tmp
     mkdir -p src/imgui
