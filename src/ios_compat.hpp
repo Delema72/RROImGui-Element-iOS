@@ -32,10 +32,8 @@ inline int __android_log_print(int priority, const char* tag, const char* format
     return written;
 }
 
-#include <stdbool.h>
-#include <stdint.h>
-#include <sys/types.h>
-#include <dobby.h>
+// C ABI from pinned Dobby include/dobby.h; avoids importing SDK modules inside its extern block.
+extern "C" int DobbyHook(void* address, void* fake_func, void** out_origin_func);
 
 // Metal texture & iOS path helpers implemented in ios_bridge.mm
 void* RRO_CreateMetalTextureFromRGBA(const unsigned char* rgba, int width, int height);
