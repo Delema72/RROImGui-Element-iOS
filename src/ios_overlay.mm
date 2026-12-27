@@ -1,5 +1,6 @@
 #import "ios_overlay.h"
 #import "cheats.h"
+#include "il2cpp_resolver.hpp"
 #include "offline_pump.h"
 #include "tuning_lab_snapshot.h"
 #import "metadata_export.h"
@@ -553,6 +554,8 @@ void ImGuiOverlay_Show(void) {
         if (g_window) { g_window.hidden = NO; return; }
         UIWindowScene* sc = active_scene();
         if (!sc) return;
+        il2cpp_res::allowRuntimeInitialization();
+        ElementRRO_Boot();
         g_window = [[RROImGuiPassthroughWindow alloc] initWithWindowScene:sc];
         g_window.frame = sc.coordinateSpace.bounds;
         g_window.windowLevel = UIWindowLevelAlert + 100;
@@ -571,7 +574,6 @@ void ImGuiOverlay_Hide(void) {
 
 // Compiled by Makefile as Objective-C++; the old root Tweak.x was not included.
 __attribute__((constructor)) static void RROOverlayBootstrap(void) {
-    ElementRRO_Boot();
     dispatch_async(dispatch_get_main_queue(), ^{
         NSNotificationCenter* center = NSNotificationCenter.defaultCenter;
         [center addObserverForName:UIApplicationDidBecomeActiveNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification* note) { (void)note; ImGuiOverlay_Show(); }];

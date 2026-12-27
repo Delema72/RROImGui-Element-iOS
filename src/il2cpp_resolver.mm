@@ -6,6 +6,7 @@
 #include <string>
 #include <unordered_map>
 #include <mutex>
+#include <atomic>
 
 namespace il2cpp_res {
 
@@ -31,7 +32,9 @@ static void* (*p_image_get_class)(void*, size_t) = nullptr;
 static const char* (*p_class_get_name)(void*) = nullptr;
 static const char* (*p_class_get_namespace)(void*) = nullptr;
 
-static bool g_ready = false;
+static std::atomic<bool> g_ready{false};
+static std::atomic<bool> g_runtimeAllowed{false};
+static void* (*p_get_corlib)(void) = nullptr;
 static void* g_domain = nullptr;
 static std::mutex g_mu;
 static std::unordered_map<std::string, void*> g_classCache;
@@ -40,17 +43,26 @@ static std::unordered_map<std::string, void*> g_methodCache;
 static void* findIl2CppHandle() {
     void* h = RTLD_DEFAULT;
     if (dlsym(h, "il2cpp_domain_get")) return h;
-    void* uh = dlopen("@executable_path/Frameworks/UnityFramework.framework/UnityFramework", RTLD_NOW | RTLD_GLOBAL);
+    // Never load Unity as a side effect of resolving a method.
+    static void* uh = nullptr;
+    if (!uh) uh = dlopen("@executable_path/Frameworks/UnityFramework.framework/UnityFramework", RTLD_NOLOAD | RTLD_NOW);
     if (uh && dlsym(uh, "il2cpp_domain_get")) return uh;
     return nullptr;
 }
 
+void allowRuntimeInitialization() {
+    g_runtimeAllowed.store(true, std::memory_order_release);
+}
+
 bool init() {
+    // Static constructors must not enter IL2CPP, even if its image is already mapped.
+    if (!g_runtimeAllowed.load(std::memory_order_acquire)) return false;
     std::lock_guard<std::mutex> lk(g_mu);
     if (g_ready) return true;
     void* h = findIl2CppHandle();
     if (!h) return false;
 
+    p_get_corlib = reinterpret_cast<decltype(p_get_corlib)>(dlsym(h, "il2cpp_get_corlib"));
     p_domain_get               = reinterpret_cast<decltype(p_domain_get)>(dlsym(h, "il2cpp_domain_get"));
     p_thread_attach            = reinterpret_cast<decltype(p_thread_attach)>(dlsym(h, "il2cpp_thread_attach"));
     p_get_assemblies           = reinterpret_cast<decltype(p_get_assemblies)>(dlsym(h, "il2cpp_domain_get_assemblies"));
@@ -73,16 +85,17 @@ bool init() {
     p_class_get_name           = reinterpret_cast<decltype(p_class_get_name)>(dlsym(h, "il2cpp_class_get_name"));
     p_class_get_namespace      = reinterpret_cast<decltype(p_class_get_namespace)>(dlsym(h, "il2cpp_class_get_namespace"));
 
-    if (!p_domain_get || !p_get_assemblies || !p_asm_get_image || !p_class_from_name) return false;
-    g_domain = p_domain_get();
-    if (!g_domain) return false;
-    if (p_thread_attach) p_thread_attach(g_domain);
-
+    if (!p_get_corlib || !p_domain_get || !p_thread_attach || !p_get_assemblies || !p_asm_get_image || !p_class_from_name) return false;
+    if (!p_get_corlib()) return false;
+    void* domain = p_domain_get();
+    if (!domain) return false;
     size_t count = 0;
-    void** asms = p_get_assemblies(g_domain, &count);
+    void** asms = p_get_assemblies(domain, &count);
     if (!asms || count == 0) return false;
+    if (!p_thread_attach(domain)) return false;
 
-    g_ready = true;
+    g_domain = domain;
+    g_ready.store(true, std::memory_order_release);
     return true;
 }
 

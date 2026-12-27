@@ -4,6 +4,8 @@
 
 namespace il2cpp_res {
 
+// Called from the main queue after an application scene becomes active.
+void allowRuntimeInitialization();
 bool init();
 bool isReady();
 
@@ -23,7 +25,7 @@ bool stringNewAvailable();
 void* stringNew(const char* utf8);
 void* threadAttach();
 
-// Hook helper: resolves IL2CPP method and hooks via MSHookFunction
+// Hook helper: resolves IL2CPP method and hooks via static Dobby
 bool hookMethod(const char* ns, const char* cls, const char* method, int paramCount, void* hookFn, void** origFn);
 bool hookMethodSig(const char* ns, const char* cls, const char* method, int paramCount, const char* paramTypesSubstr, void* hookFn, void** origFn);
 

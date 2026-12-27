@@ -6300,9 +6300,11 @@ std::string getLocalPlayerPlayFabId() {
 }
 
 typedef void* (*Clan_LevelToColorFn)(uint8_t level, void* methodInfo);
-static auto fn_Clan_LevelToColor = (Clan_LevelToColorFn)il2cpp_res::resolveMethod("", "Clan", "LevelToColor", 1);
-
 std::string getClanColorTag(int level) {
+    static Clan_LevelToColorFn fn_Clan_LevelToColor = nullptr;
+    if (!fn_Clan_LevelToColor && il2cpp_res::isReady()) {
+        fn_Clan_LevelToColor = (Clan_LevelToColorFn)il2cpp_res::resolveMethod("", "Clan", "LevelToColor", 1);
+    }
     if (fn_Clan_LevelToColor) {
         void* monoColor = fn_Clan_LevelToColor((uint8_t)level, nullptr);
         if (monoColor && (uintptr_t)monoColor > 0x10000 && (uintptr_t)monoColor < 0x7FFFFFFFFFFF) {
