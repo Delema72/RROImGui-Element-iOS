@@ -1,4 +1,5 @@
 #include "startup_diagnostics.hpp"
+#include "../vendor/dobby/external/logging/logging/logging.h"
 #include <cerrno>
 #include <cstdio>
 #include <cstdlib>
@@ -17,6 +18,8 @@ extern "C" int DobbyHook(void*, void*, void**);
 namespace {
 volatile sig_atomic_t logFd = -1;
 std::once_flag startOnce;
+std::once_flag dobbyLogOnce;
+char dobbyLogPath[1152] = {};
 std::atomic<bool> hookBackendFailed{false};
 
 char* appendText(char* out, const char* text) {
@@ -63,6 +66,7 @@ void RRO_DiagnosticsStart() {
         char path[1152];
         n = std::snprintf(path, sizeof(path), "%s/launch-%ld.log", directory, static_cast<long>(getpid()));
         if (n < 0 || static_cast<size_t>(n) >= sizeof(path)) return;
+        std::snprintf(dobbyLogPath, sizeof(dobbyLogPath), "%s/dobby-%ld.log", directory, static_cast<long>(getpid()));
         logFd = open(path, O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC, 0600);
         if (logFd < 0) return;
         struct sigaction action{};
@@ -71,7 +75,7 @@ void RRO_DiagnosticsStart() {
         sigemptyset(&action.sa_mask);
         for (int sig : {SIGSEGV, SIGABRT, SIGBUS, SIGILL, SIGFPE})
             (void)sigaction(sig, &action, nullptr);
-        RRO_DiagnosticsStage("diagnostics opened; build=launch-diagnostics-v2");
+        RRO_DiagnosticsStage("diagnostics opened; build=launch-diagnostics-v3");
     });
 }
 
@@ -98,6 +102,12 @@ int RRO_DiagnosticHook(void* address, void* replacement, void** original, int so
         RRO_DiagnosticsStage("hook skipped: backend previously failed");
         return -3;
     }
+    std::call_once(dobbyLogOnce, [] {
+        if (dobbyLogPath[0]) {
+            logger_set_options(nullptr, "Dobby", dobbyLogPath, LOG_LEVEL_DEBUG, false, false);
+            RRO_DiagnosticsStage("Dobby internal trace enabled: dobby-<PID>.log");
+        }
+    });
     char record[192];
     std::snprintf(record, sizeof(record), "hook begin line=%d target=%p", sourceLine, address);
     RRO_DiagnosticsStage(record);

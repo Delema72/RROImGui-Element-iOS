@@ -15,7 +15,7 @@ for arch in arm64 arm64e; do
     -DCMAKE_OSX_ARCHITECTURES="$arch" -DCMAKE_OSX_SYSROOT=iphoneos \
     -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
-    -DDOBBY_BUILD_EXAMPLE=OFF -DDOBBY_BUILD_TEST=OFF
+    -DDOBBY_DEBUG=ON -DDOBBY_BUILD_EXAMPLE=OFF -DDOBBY_BUILD_TEST=OFF
   cmake --build "build/dobby-$arch" --target dobby_static --parallel 2
 done
 xcrun lipo -create build/dobby-arm64/libdobby.a build/dobby-arm64e/libdobby.a -output build/dobby/libdobby.a
