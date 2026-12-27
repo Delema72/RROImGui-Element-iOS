@@ -1177,7 +1177,6 @@ inline void render() {
         g_carModRouletteUntil = mods_now_sec + 4.0;
     };
 
-    int grid_idx = 0;
     bool seen_cars_sep = false;
     bool drew_active_empty = false;
     auto drawEmptyActiveCarsCard = [&]() {
@@ -1226,7 +1225,6 @@ inline void render() {
                         IM_COL32(255, 255, 255, (int)(32.f * anim)), 8.f * k, 0, 1.0f);
             podval_ui::drawTextCentered(dl, font, 11.f * k, ImVec2(pill_x + pill_w * 0.5f, line_y), greyA, cl.name, true);
             col_y[0] = col_y[1] = sy + sep_h + cgap;
-            grid_idx = 0;
 
             if (is_mods_car_filter && cl.name && strcmp(cl.name, "МАШИНЫ") == 0) {
                 float py = col_y[0];
@@ -1370,7 +1368,6 @@ inline void render() {
         }
 
         int col = (col_y[0] <= col_y[1]) ? 0 : 1;
-        grid_idx++;
         float x = cx + col * (cell_w + cgap);
         float y = col_y[col] - scroll;
 

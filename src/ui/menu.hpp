@@ -5789,7 +5789,11 @@ inline void render_auth_dialogs() {
     }
 }
 
+} // namespace menu
+
 #include "farm_goals.hpp"
+
+namespace menu {
 #include "podval_menu_render.inl"
 
 }

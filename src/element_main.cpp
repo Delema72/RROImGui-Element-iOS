@@ -24152,7 +24152,7 @@ void ElementRRO_RenderFrame(int width, int height) {
                 menu::visible = !menu::visible;
             }
         }
-        BeginDraw();
+        menu::render();
         drawPigScreamerOverlay();
         map_obj_deleter::drawOverlay();
     }
@@ -24327,6 +24327,7 @@ void *hack_thread(void *) {
     DobbyHook((void*)il2cpp_res::resolveMethod("ExitGames.Client.Photon.Chat", "ChatClient", "Connect", 3), (void*)hook_ChatClient__Connect, (void**)&old_ChatClient__Connect);
     DobbyHook((void*)il2cpp_res::resolveMethod("", "CarSpawner", "Respawn", 0), (void*)hook_CarSpawner__Respawn, (void**)&old_CarSpawner__Respawn);
 
+#if defined(__ANDROID__)
     {
         void* pSwap = dlsym(RTLD_DEFAULT, OBF_STR("eglSwapBuffers"));
         if (!pSwap) {
@@ -24337,6 +24338,7 @@ void *hack_thread(void *) {
             DobbyHook(pSwap, (void*)hook_eglSwapBuffers, (void**)&old_eglSwapBuffers);
         }
     }
+#endif
 
     CarSpawner__Respawn            = (void(*)(void*))(il2cpp_res::resolveMethod("", "CarSpawner", "Respawn", 0));
     CarSpawner__Restart            = (void(*)(void*))(il2cpp_res::resolveMethod("", "CarSpawner", "Restart", 0));
@@ -24517,7 +24519,7 @@ void *hack_thread(void *) {
 
     ObscuredInt__encrypt     = (ObscuredIntVal(*)(int, void*))(il2cpp_res::resolveMethodSig("CodeStage.AntiCheat.ObscuredTypes", "ObscuredInt", "Encrypt", 1, "System.Int32"));
     Menu__UpdateNewServer    = (void(*)(void*))(il2cpp_res::resolveMethod("", "Menu", "UpdateNewServer", 0));
-    g_il2cppBaseAddr         = il2cpp_res::resolveMethod("", "g", "il2cppBaseAddr", -1);
+    g_il2cppBaseAddr         = libBase;
     patchUnlockChallengeAndOddPlayers();
 
     DobbyHook((void*)il2cpp_res::resolveMethod("", "Menu", "PlayersMinus", 0), (void*)hook_Menu__PlayersMinus,    (void**)&old_Menu__PlayersMinus);

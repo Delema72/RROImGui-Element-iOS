@@ -12,6 +12,7 @@
 
 extern std::atomic<bool> g_farm_refresh_in_game;
 
+namespace menu {
 namespace farm_goals {
 
 struct FarmState {
@@ -202,3 +203,5 @@ inline void startFarm(int count, bool includeMonth) {
 }
 
 }
+
+} // namespace menu
