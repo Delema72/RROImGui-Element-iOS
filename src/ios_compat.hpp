@@ -32,6 +32,9 @@ inline int __android_log_print(int priority, const char* tag, const char* format
     return written;
 }
 
+#include <stdbool.h>
+#include <stdint.h>
+#include <sys/types.h>
 #include <dobby.h>
 
 // Metal texture & iOS path helpers implemented in ios_bridge.mm
