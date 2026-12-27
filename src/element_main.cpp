@@ -23608,7 +23608,7 @@ static void hook_BombView__ShowResults(void* instance) {
 }
 
 #include "ui/car_skin_previews.hpp"
-#include "menu.h"
+#include "ui/menu.hpp"
 
 static void* (*TouchScreenKeyboard__Open7)(void* text, int keyboardType, bool autocorrection, bool multiline, bool secure, bool alert, void* textPlaceholder) = nullptr;
 static void* (*TouchScreenKeyboard__get_text)(void* kb) = nullptr;
