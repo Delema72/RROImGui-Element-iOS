@@ -24,13 +24,13 @@ RROImGui_CFLAGS = -O2 \
     -Isrc/Includes \
     -Isrc/ImGui \
     -Isrc/imgui \
-    -Isrc/imgui/backends
+    -Isrc/imgui/backends \
+    -I$(THEOS_PROJECT_DIR)/vendor/dobby/include
 
 RROImGui_OBJCFLAGS = -fobjc-arc
 RROImGui_CCFLAGS = -std=c++17 -fexceptions -fpermissive -include $(THEOS_PROJECT_DIR)/src/clang_compat.h
 
 RROImGui_FRAMEWORKS = UIKit Metal MetalKit QuartzCore Foundation AudioToolbox AVFoundation WebKit UserNotifications UniformTypeIdentifiers
-RROImGui_LIBRARIES = substrate
-RROImGui_LDFLAGS = -lz
+RROImGui_LDFLAGS = -lz $(THEOS_PROJECT_DIR)/build/dobby/libdobby.a
 
 include $(THEOS_MAKE_PATH)/tweak.mk

@@ -6,4 +6,4 @@ Description: ImGui mod menu for RRO
 Maintainer: gauge
 Author: gauge
 Section: Tweaks
-Depends: mobilesubstrate, firmware (>= 15.0)
+Depends: firmware (>= 15.0)

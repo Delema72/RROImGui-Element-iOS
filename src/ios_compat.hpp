@@ -32,10 +32,7 @@ inline int __android_log_print(int priority, const char* tag, const char* format
     return written;
 }
 
-extern "C" {
-    // Provided by CydiaSubstrate / ElleKit at runtime in Theos
-    void MSHookFunction(void* symbol, void* replace, void** result);
-}
+#include <dobby.h>
 
 // Metal texture & iOS path helpers implemented in ios_bridge.mm
 void* RRO_CreateMetalTextureFromRGBA(const unsigned char* rgba, int width, int height);
@@ -72,12 +69,6 @@ void RRO_VkMusicOpen();
 void RRO_VkMusicStop();
 bool RRO_VkMusicIsOpen();
 
-// Drop-in DobbyHook wrapper on iOS using Substrate/ElleKit
-inline int DobbyHook(void* address, void* replace_call, void** origin_call) {
-    if (!address || !replace_call) return -1;
-    MSHookFunction(address, replace_call, origin_call);
-    return 0;
-}
 
 namespace KittyMemory {
     enum Status {

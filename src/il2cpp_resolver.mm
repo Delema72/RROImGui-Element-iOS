@@ -251,15 +251,13 @@ void* getStaticFieldPtr(const char* ns, const char* cls, const char* fieldName) 
 bool hookMethod(const char* ns, const char* cls, const char* method, int paramCount, void* hookFn, void** origFn) {
     void* ptr = resolveMethod(ns, cls, method, paramCount);
     if (!ptr || !hookFn) return false;
-    MSHookFunction(ptr, hookFn, origFn);
-    return true;
+    return DobbyHook(ptr, hookFn, origFn) == 0;
 }
 
 bool hookMethodSig(const char* ns, const char* cls, const char* method, int paramCount, const char* paramTypesSubstr, void* hookFn, void** origFn) {
     void* ptr = resolveMethodSig(ns, cls, method, paramCount, paramTypesSubstr);
     if (!ptr || !hookFn) return false;
-    MSHookFunction(ptr, hookFn, origFn);
-    return true;
+    return DobbyHook(ptr, hookFn, origFn) == 0;
 }
 
 } // namespace il2cpp_res
